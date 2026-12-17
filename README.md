@@ -6,7 +6,7 @@ usando solo información disponible antes de que empiece esa vuelta. Datos de la
 
 ## Resultados
 
-Evaluado en las **10 últimas carreras**, que el modelo no ha visto ni para entrenar ni para elegir su configuración:
+Evaluado en las **10 últimas carreras**, que no se usan ni para entrenar ni en la búsqueda de configuración:
 
 | Método | Error medio absoluto |
 |---|---|
@@ -15,7 +15,14 @@ Evaluado en las **10 últimas carreras**, que el modelo no ha visto ni para entr
 | Modelo inicial | 0,469 s |
 | **Modelo final** | **0,463 s** |
 
-El modelo final reduce un **10 %** el error frente a repetir la última vuelta. La mediana del error es de unos 0,27 s.
+El modelo final reduce un **10 %** el error frente a repetir la última vuelta. La mediana del error es de unos 0,26 s.
+
+Cómo leer estas cifras:
+
+- **Frente a repetir la última vuelta la mejora es sólida:** entre 0,032 y 0,072 s (intervalo del 95 %, remuestreando carreras).
+- **Frente al modelo inicial no es concluyente:** 0,006 s, con un intervalo de −0,004 a +0,013 s.
+- **Solo valen para vueltas limpias.** Antes de una vuelta no se sabe si habrá safety car, parada o un incidente, y esas vueltas se han quitado de los datos.
+- **Con lluvia el error casi se duplica:** 0,83 s frente a 0,45 s en seco.
 
 ![Ejemplo de predicción](docs/img/ejemplo_prediccion.png)
 
@@ -37,12 +44,13 @@ El modelo final reduce un **10 %** el error frente a repetir la última vuelta. 
 
 - **Sin fugas de información:** no se usan los sectores ni las velocidades de la propia vuelta, porque los sectores suman exactamente el tiempo de vuelta. El ritmo del pelotón solo usa vueltas que *ya han terminado* cuando empieza la vuelta que se predice.
 - **Validación temporal:** se entrena con el pasado y se evalúa con el futuro, nunca mezclando carreras.
-- **Configuración elegida sin mirar el test:** las 10 últimas carreras de entrenamiento sirven de validación.
+- **Búsqueda de configuración sin el test:** las 10 últimas carreras de entrenamiento sirven de validación.
+- **Aviso:** el test sí se consultó durante el desarrollo (la curva de aprendizaje de abajo se dibuja con él). La próxima prueba limpia serán las carreras de 2027.
 
 ![Curva de aprendizaje](docs/img/curva_aprendizaje.png)
 
-En el modelo inicial el error de test empeora al añadir árboles, porque sobreajusta. Con árboles más simples
-y sin las variables de clima ni de circuito, el modelo final se mantiene estable.
+En el modelo inicial el error de test empeora al añadir árboles, porque sobreajusta. El modelo final
+usa hojas con más vueltas (mínimo 100 en vez de 40), error absoluto y ninguna variable de clima ni de circuito, y se mantiene estable.
 
 ## Limpieza de datos
 
@@ -52,14 +60,14 @@ De 53.172 vueltas se conservan 45.218 (85 %). Se quitan:
 - las vueltas de entrada y salida de boxes
 - las vueltas sin tiempo
 - las vueltas con **safety car, virtual safety car o bandera roja**, detectadas con los mensajes de dirección de carrera (`race_control`)
-- las vueltas más de un 15 % más lentas de lo normal para ese piloto
+- las vueltas más de un 15 % más lentas que la mediana de su carrera (calculada aparte para seco y lluvia)
 
 ## Conclusiones
 
 - **El circuito explica el 96 % de la variación** del tiempo de vuelta. Por eso el modelo predice el cambio respecto a la vuelta anterior.
 - Lo que más ayuda a predecir es **el ritmo del resto de pilotos** (las condiciones de la pista cambian para todos) y **el tráfico**.
 - El clima (temperatura, viento, humedad) **no aporta** una vez se conoce el ritmo reciente: ese ritmo ya lo refleja.
-- **El error que queda viene sobre todo de vueltas imprevisibles**: el 10 % de las peores vueltas acumula el 41 % del error. Son errores del piloto, adelantamientos o tráfico que aparece durante la vuelta. Ningún dato previo puede anticiparlas, así que no se espera bajar mucho más sin información nueva.
+- **El error que queda viene sobre todo de vueltas imprevisibles**: el 10 % de las peores vueltas acumula el 43 % del error. Son errores del piloto, adelantamientos o tráfico que aparece durante la vuelta. Ningún dato previo puede anticiparlas, así que no se espera bajar mucho más sin información nueva.
 
 ## Estructura
 
