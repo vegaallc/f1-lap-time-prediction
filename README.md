@@ -12,17 +12,17 @@ Evaluado en las **10 últimas carreras**, que no se usan ni para entrenar ni en 
 |---|---|
 | Repetir el tiempo de la última vuelta | 0,516 s |
 | Media de las 3 últimas vueltas | 0,562 s |
-| Modelo inicial | 0,469 s |
+| Modelo inicial | 0,471 s |
 | **Modelo final** | **0,463 s** |
 
-El modelo final reduce un **10 %** el error frente a repetir la última vuelta. La mediana del error es de unos 0,26 s.
+El modelo final reduce un **10 %** el error frente a repetir la última vuelta. La mediana del error es de unos 0,25 s.
 
 Cómo leer estas cifras:
 
-- **Frente a repetir la última vuelta la mejora es sólida:** entre 0,032 y 0,072 s (intervalo del 95 %, remuestreando carreras).
-- **Frente al modelo inicial no es concluyente:** 0,006 s, con un intervalo de −0,004 a +0,013 s.
+- **Frente a repetir la última vuelta la mejora es sólida:** entre 0,033 y 0,071 s (intervalo del 95 %, remuestreando carreras).
+- **Frente al modelo inicial no es concluyente:** 0,008 s, con un intervalo de −0,003 a +0,018 s.
 - **Solo valen para vueltas limpias.** Antes de una vuelta no se sabe si habrá safety car, parada o un incidente, y esas vueltas se han quitado de los datos.
-- **Con lluvia el error casi se duplica:** 0,83 s frente a 0,45 s en seco.
+- **Con lluvia el resultado no es concluyente:** en el test el error es de 0,85 s, frente a 0,80 s si se repite la última vuelta, pero casi todas esas vueltas son de una sola carrera (Interlagos 2026).
 
 ![Ejemplo de predicción](docs/img/ejemplo_prediccion.png)
 
@@ -32,7 +32,7 @@ Cómo leer estas cifras:
   Así el modelo aprende *cambios* de ritmo y no tiene que memorizar lo rápido que es cada circuito.
 - **Algoritmo:** `HistGradientBoostingRegressor` de scikit-learn, con pérdida de error absoluto, para que las vueltas raras pesen menos.
 - **Variables**, todas conocidas antes de empezar la vuelta:
-  - Ritmo reciente del piloto: últimas vueltas del stint y su tendencia.
+  - Ritmo reciente del piloto: últimas vueltas del stint, relativas a la última, y su tendencia.
   - Ritmo del pelotón: mediana de las vueltas que han terminado los demás pilotos en los últimos 120 s.
   - Neumáticos: compuesto, vueltas de uso, número de stint.
   - Progreso de la carrera, es decir, cuánto combustible queda.
@@ -44,17 +44,17 @@ Cómo leer estas cifras:
 
 - **Sin fugas de información:** no se usan los sectores ni las velocidades de la propia vuelta, porque los sectores suman exactamente el tiempo de vuelta. El ritmo del pelotón solo usa vueltas que *ya han terminado* cuando empieza la vuelta que se predice.
 - **Validación temporal:** se entrena con el pasado y se evalúa con el futuro, nunca mezclando carreras.
-- **Búsqueda de configuración sin el test:** las 10 últimas carreras de entrenamiento sirven de validación.
-- **Aviso:** el test sí se consultó durante el desarrollo (la curva de aprendizaje de abajo se dibuja con él). La próxima prueba limpia serán las carreras de 2027.
+- **Búsqueda de configuración sin el test:** 3 cortes temporales dentro de las carreras de entrenamiento; en cada uno se entrena con el pasado y se valida en las 6 carreras siguientes.
+- **Aviso:** el test sí se consultó durante el desarrollo. La próxima prueba limpia serán las carreras de 2027.
 
 ![Curva de aprendizaje](docs/img/curva_aprendizaje.png)
 
-En el modelo inicial el error de test empeora al añadir árboles, porque sobreajusta. El modelo final
-usa hojas con más vueltas (mínimo 100 en vez de 40), error absoluto y ninguna variable de clima ni de circuito, y se mantiene estable.
+En el modelo inicial el error de validación empeora al añadir árboles, porque sobreajusta. El modelo final
+optimiza el error absoluto y no usa clima, circuito ni la última vuelta en segundos, y se mantiene estable.
 
 ## Limpieza de datos
 
-De 53.172 vueltas se conservan 45.218 (85 %). Se quitan:
+De 53.172 vueltas se conservan 45.211 (85 %). Se quitan:
 
 - la vuelta 1
 - las vueltas de entrada y salida de boxes
